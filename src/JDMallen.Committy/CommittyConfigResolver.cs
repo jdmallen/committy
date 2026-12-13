@@ -60,6 +60,7 @@ public static class CommittyConfigResolver
 	/// <c>committy install-hook --alias</c> sets up) applies only to that run.
 	/// </summary>
 	public const string SKIP_KEY = "committy.skip";
+
 	public const string AZURE_API_KEY_KEY = "committy.azure.apikey";
 	public const string AZURE_ENDPOINT_KEY = "committy.azure.endpoint";
 	public const string AZURE_DEPLOYMENT_KEY = "committy.azure.deployment";

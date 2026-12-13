@@ -90,8 +90,8 @@ public class AzureProviderTests
 			new ChatCompletionClientFactory(http).Create(config);
 
 		await new CommitMessageGenerator(
-			client,
-			config.MaxTokensOverride)
+				client,
+				config.MaxTokensOverride)
 			.GenerateAsync(
 				"diff --git a/x b/x",
 				true,
@@ -116,8 +116,8 @@ public class AzureProviderTests
 			new ChatCompletionClientFactory(http).Create(config);
 
 		await new CommitMessageGenerator(
-			client,
-			config.MaxTokensOverride)
+				client,
+				config.MaxTokensOverride)
 			.GenerateAsync(
 				"diff --git a/x b/x",
 				false,

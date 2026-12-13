@@ -134,11 +134,31 @@ public class SkipSentinelTests
 			CancellationToken token = TestContext.Current.CancellationToken;
 			var output = new StringWriter();
 
-			await SkipCommand.RunAsync(false, false, output, token);
-			await SkipCommand.RunAsync(false, true, output, token);
-			await SkipCommand.RunAsync(true, false, output, token);
-			await SkipCommand.RunAsync(true, false, output, token);
-			await SkipCommand.RunAsync(false, true, output, token);
+			await SkipCommand.RunAsync(
+				false,
+				false,
+				output,
+				token);
+			await SkipCommand.RunAsync(
+				false,
+				true,
+				output,
+				token);
+			await SkipCommand.RunAsync(
+				true,
+				false,
+				output,
+				token);
+			await SkipCommand.RunAsync(
+				true,
+				false,
+				output,
+				token);
+			await SkipCommand.RunAsync(
+				false,
+				true,
+				output,
+				token);
 
 			string[] lines = output.ToString()
 				.Split('\n', StringSplitOptions.RemoveEmptyEntries);

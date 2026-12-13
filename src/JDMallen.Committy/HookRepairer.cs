@@ -258,13 +258,19 @@ public static class HookRepairer
 					: $"no committy signature; {customNote}");
 		}
 
-		if (!dryRun)
+		if (dryRun)
 		{
-			HookInstaller.BackUpHook(hookPath);
-			await HookInstaller.WriteTrampolineAsync(
-				hooksDir,
-				cancellationToken);
+			return new HookRepairResult(
+				repo,
+				hookPath,
+				HookRepairOutcome.Updated,
+				customNote);
 		}
+
+		HookInstaller.BackUpHook(hookPath);
+		await HookInstaller.WriteTrampolineAsync(
+			hooksDir,
+			cancellationToken);
 
 		return new HookRepairResult(
 			repo,

@@ -123,8 +123,8 @@ public class HookInstallerTests
 			Path.GetTempPath(),
 			Path.GetRandomFileName());
 
-		var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-			() => HookInstaller.InstallAsync(
+		var exception = await Assert.ThrowsAsync<InvalidOperationException>(()
+			=> HookInstaller.InstallAsync(
 				false,
 				missing,
 				output,
@@ -149,7 +149,7 @@ public class HookInstallerTests
 						dir,
 						output,
 						cancellationToken:
-							TestContext.Current.CancellationToken));
+						TestContext.Current.CancellationToken));
 
 			Assert.Contains("Not a valid git repository", exception.Message);
 		}
@@ -196,11 +196,13 @@ public class HookInstallerTests
 						repo,
 						output,
 						cancellationToken:
-							TestContext.Current.CancellationToken));
+						TestContext.Current.CancellationToken));
 
-			Assert.Equal(FOREIGN_HOOK, await File.ReadAllTextAsync(
-				hookPath,
-				TestContext.Current.CancellationToken));
+			Assert.Equal(
+				FOREIGN_HOOK,
+				await File.ReadAllTextAsync(
+					hookPath,
+					TestContext.Current.CancellationToken));
 			Assert.False(File.Exists(hookPath + ".bak"));
 			Assert.Contains("--force", exception.Message);
 		}
@@ -301,9 +303,11 @@ public class HookInstallerTests
 					output,
 					cancellationToken: TestContext.Current.CancellationToken));
 
-			Assert.Equal(handWritten, await File.ReadAllTextAsync(
-				hookPath,
-				TestContext.Current.CancellationToken));
+			Assert.Equal(
+				handWritten,
+				await File.ReadAllTextAsync(
+					hookPath,
+					TestContext.Current.CancellationToken));
 		}
 		finally
 		{

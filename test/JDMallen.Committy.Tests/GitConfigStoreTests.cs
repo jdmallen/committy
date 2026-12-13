@@ -64,8 +64,8 @@ public class GitConfigStoreTests
 			Assert.Equal("from-global", await GitConfigStore.GetAsync(KEY));
 			Assert.Equal(
 				"from-global",
-				await GitConfigStore.GetAsync(KEY, global: true));
-			Assert.Null(await GitConfigStore.GetAsync(KEY, global: false));
+				await GitConfigStore.GetAsync(KEY, true));
+			Assert.Null(await GitConfigStore.GetAsync(KEY, false));
 		});
 
 	[Fact]
@@ -89,9 +89,9 @@ public class GitConfigStoreTests
 			Assert.Equal("from-local", await GitConfigStore.GetAsync(KEY));
 			Assert.Equal(
 				"from-global",
-				await GitConfigStore.GetAsync(KEY, global: true));
+				await GitConfigStore.GetAsync(KEY, true));
 			Assert.Equal(
 				"from-local",
-				await GitConfigStore.GetAsync(KEY, global: false));
+				await GitConfigStore.GetAsync(KEY, false));
 		});
 }

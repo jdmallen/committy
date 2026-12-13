@@ -58,19 +58,20 @@ public static class InstallHookCommand
 		});
 
 		command.SetAction((parseResult, cancellationToken) =>
-			CommandErrors.HandleAsync(() =>
-				HookInstaller.InstallAsync(
-					parseResult.GetValue(globalOption),
-					parseResult.GetValue(repoArgument),
-					Console.Out,
-					parseResult.GetValue(forceOption),
+			CommandErrors.HandleAsync(
+				() =>
+					HookInstaller.InstallAsync(
+						parseResult.GetValue(globalOption),
+						parseResult.GetValue(repoArgument),
+						Console.Out,
+						parseResult.GetValue(forceOption),
 
-					// --alias with no name means the default one.
-					parseResult.GetResult(aliasOption) is null
-						? null
-						: parseResult.GetValue(aliasOption)
-						?? GitAlias.DEFAULT_NAME,
-					cancellationToken),
+						// --alias with no name means the default one.
+						parseResult.GetResult(aliasOption) is null
+							? null
+							: parseResult.GetValue(aliasOption)
+							?? GitAlias.DEFAULT_NAME,
+						cancellationToken),
 				cancellationToken));
 
 		return command;

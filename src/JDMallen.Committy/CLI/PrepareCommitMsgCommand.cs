@@ -175,7 +175,7 @@ public static class PrepareCommitMsgCommand
 	/// lasts only for that commit; any other scope stays until unset, so the
 	/// comment says how.
 	/// </summary>
-	public static string SkippedBySettingComment(string scope) =>
+	private static string SkippedBySettingComment(string scope) =>
 		scope switch
 		{
 			"command" =>

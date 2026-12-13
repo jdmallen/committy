@@ -59,13 +59,14 @@ public static class RepairHooksCommand
 		};
 
 		command.SetAction((parseResult, cancellationToken) =>
-			CommandErrors.HandleAsync(() =>
-				RepairAsync(
-					parseResult.GetValue(globalOption),
-					parseResult.GetValue(scanOption) ?? [],
-					parseResult.GetValue(gitDirOption) ?? [],
-					parseResult.GetValue(dryRunOption),
-					cancellationToken),
+			CommandErrors.HandleAsync(
+				() =>
+					RepairAsync(
+						parseResult.GetValue(globalOption),
+						parseResult.GetValue(scanOption) ?? [],
+						parseResult.GetValue(gitDirOption) ?? [],
+						parseResult.GetValue(dryRunOption),
+						cancellationToken),
 				cancellationToken));
 
 		return command;

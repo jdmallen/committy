@@ -38,8 +38,8 @@
 		generated.
 	-->
 	<Target Name="ShortenSourceRevisionId"
-			AfterTargets="InitializeSourceControlInformation"
-			Condition="'$(SourceRevisionId.Length)' &gt; '7'">
+					AfterTargets="InitializeSourceControlInformation"
+					Condition="'$(SourceRevisionId.Length)' &gt; '7'">
 		<PropertyGroup>
 			<SourceRevisionId>$(SourceRevisionId.Substring(0, 7))</SourceRevisionId>
 		</PropertyGroup>

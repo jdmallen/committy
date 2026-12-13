@@ -21,10 +21,10 @@ public class CommitMessageParserTests
 			"feat: add thing\r\n\r\nDoes the thing.\r\nMore detail.",
 			false);
 
-		Assert.Single(result);
+		string item = Assert.Single(result);
 		Assert.Equal(
 			"feat: add thing\n\nDoes the thing.\nMore detail.",
-			result[0]);
+			item);
 	}
 
 	[Fact]
@@ -35,8 +35,8 @@ public class CommitMessageParserTests
 
 		List<string> result = CommitMessageParser.Parse(message, false);
 
-		Assert.Single(result);
-		Assert.Equal(message, result[0]);
+		string item = Assert.Single(result);
+		Assert.Equal(message, item);
 	}
 
 	[Fact]

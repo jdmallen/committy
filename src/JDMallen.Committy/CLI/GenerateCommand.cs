@@ -26,7 +26,8 @@ public static class GenerateCommand
 			"Azure OpenAI endpoint host URL (omit everything after the domain), or the openai base URL (overrides config)");
 		Option<string?> deploymentOption = SharedOptions.Deployment();
 		Option<string?> modelOption =
-			SharedOptions.Model("Anthropic or openai model name (overrides config)");
+			SharedOptions.Model(
+				"Anthropic or openai model name (overrides config)");
 		Option<string?> azureAuthOption = SharedOptions.AzureAuth(
 			"Azure OpenAI auth for this run: apikey, azurecli or azureidentity (overrides config)");
 		Option<string?> tenantOption = SharedOptions.Tenant(
@@ -69,36 +70,37 @@ public static class GenerateCommand
 			};
 
 		rootCommand.SetAction((parseResult, cancellationToken) =>
-			CommandErrors.HandleAsync(async () =>
-			{
-				var overrides = new ConfigOverrides(
-					parseResult.GetValue(providerOption),
-					parseResult.GetValue(apiKeyOption),
-					parseResult.GetValue(endpointOption),
-					parseResult.GetValue(deploymentOption),
-					parseResult.GetValue(modelOption),
-					parseResult.GetValue(azureAuthOption),
-					parseResult.GetValue(tenantOption),
-					parseResult.GetValue(credentialOption));
-
-				if (!parseResult.GetValue(infoOption))
+			CommandErrors.HandleAsync(
+				async () =>
 				{
-					return await GenerateAndPrintAsync(
-						overrides,
-						parseResult.GetValue(titlesOnlyOption),
-						parseResult.GetValue(noGitOption),
-						parseResult.GetValue(clipboardOption),
-						cancellationToken);
-				}
+					var overrides = new ConfigOverrides(
+						parseResult.GetValue(providerOption),
+						parseResult.GetValue(apiKeyOption),
+						parseResult.GetValue(endpointOption),
+						parseResult.GetValue(deploymentOption),
+						parseResult.GetValue(modelOption),
+						parseResult.GetValue(azureAuthOption),
+						parseResult.GetValue(tenantOption),
+						parseResult.GetValue(credentialOption));
 
-				Console.WriteLine(
-					await BuildInfoReportAsync(
-						overrides,
-						cancellationToken));
+					if (!parseResult.GetValue(infoOption))
+					{
+						return await GenerateAndPrintAsync(
+							overrides,
+							parseResult.GetValue(titlesOnlyOption),
+							parseResult.GetValue(noGitOption),
+							parseResult.GetValue(clipboardOption),
+							cancellationToken);
+					}
 
-				return 0;
-			},
-			cancellationToken));
+					Console.WriteLine(
+						await BuildInfoReportAsync(
+							overrides,
+							cancellationToken));
+
+					return 0;
+				},
+				cancellationToken));
 
 		return rootCommand;
 	}

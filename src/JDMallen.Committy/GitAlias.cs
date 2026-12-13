@@ -14,8 +14,8 @@ public static partial class GitAlias
 	public const string DEFAULT_NAME = "cq";
 
 	/// <summary>What the alias expands to after <c>git</c>.</summary>
-	public static string Value { get; } =
-		$"-c {CommittyConfigResolver.SKIP_KEY}=true commit";
+	public static string Value
+		=> $"-c {CommittyConfigResolver.SKIP_KEY}=true commit";
 
 	/// <summary>
 	/// Whether git accepts this as an alias name: letters, digits and dashes.
@@ -56,7 +56,8 @@ public static partial class GitAlias
 		if (!IsValidName(name))
 		{
 			await output.WriteLineAsync(
-				$"✗ Alias not set: '{name}' is not a valid git alias name (letters, digits and dashes).");
+				$"✗ Alias not set: '{name}' is not a valid git alias name (letters, digits and dashes).",
+				cancellationToken);
 
 			return false;
 		}
@@ -64,12 +65,13 @@ public static partial class GitAlias
 		if (await IsGitCommandAsync(name, environment, cancellationToken))
 		{
 			await output.WriteLineAsync(
-				$"✗ Alias not set: `git {name}` is a git command, and git ignores aliases that match one. Pick another name with --alias <name>.");
+				$"✗ Alias not set: `git {name}` is a git command, and git ignores aliases that match one. Pick another name with --alias <name>.",
+				cancellationToken);
 
 			return false;
 		}
 
-		string key = $"alias.{name}";
+		var key = $"alias.{name}";
 		ProcessTextOutput current = await Git.RunAsync(
 			["config", "--global", "--get", key],
 			environment,
@@ -79,7 +81,8 @@ public static partial class GitAlias
 		if (current.ExitStatus.ExitCode is not (0 or 1))
 		{
 			await output.WriteLineAsync(
-				$"✗ Alias not set: could not read {key}: {current.StandardError.Trim()}");
+				$"✗ Alias not set: could not read {key}: {current.StandardError.Trim()}",
+				cancellationToken);
 
 			return false;
 		}
@@ -91,13 +94,15 @@ public static partial class GitAlias
 			if (existing == Value)
 			{
 				await output.WriteLineAsync(
-					$"✓ Alias already set: `git {name}` commits without committy.");
+					$"✓ Alias already set: `git {name}` commits without committy.",
+					cancellationToken);
 
 				return true;
 			}
 
 			await output.WriteLineAsync(
-				$"✗ Alias not set: {key} already exists (`{existing}`) and was left alone. Pick another name with --alias <name>.");
+				$"✗ Alias not set: {key} already exists (`{existing}`) and was left alone. Pick another name with --alias <name>.",
+				cancellationToken);
 
 			return false;
 		}
@@ -110,13 +115,15 @@ public static partial class GitAlias
 		if (set.ExitStatus.ExitCode != 0)
 		{
 			await output.WriteLineAsync(
-				$"✗ Alias not set: {set.StandardError.Trim()}");
+				$"✗ Alias not set: {set.StandardError.Trim()}",
+				cancellationToken);
 
 			return false;
 		}
 
 		await output.WriteLineAsync(
-			$"✓ Alias set: `git {name}` commits without committy (git config --global {key}).");
+			$"✓ Alias set: `git {name}` commits without committy (git config --global {key}).",
+			cancellationToken);
 
 		return true;
 	}

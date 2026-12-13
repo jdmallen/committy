@@ -6,7 +6,7 @@ namespace JDMallen.Committy.Tests;
 /// The <c>install-hook --alias</c> step, against a temp global config file
 /// so ~/.gitconfig is never touched.
 /// </summary>
-public class GitAliasTests : IDisposable
+public sealed class GitAliasTests : IDisposable
 {
 	private readonly string _root = Directory
 		.CreateTempSubdirectory("committy-alias-")
@@ -27,8 +27,7 @@ public class GitAliasTests : IDisposable
 			: null;
 	}
 
-	private Task<ProcessTextOutput> RunConfigAsync(
-		params string[] arguments) =>
+	private Task<ProcessTextOutput> RunConfigAsync(params string[] arguments) =>
 		Git.RunAsync(
 			["config", "--file", ConfigFile, .. arguments],
 			null,
@@ -56,10 +55,18 @@ public class GitAliasTests : IDisposable
 	public async Task Install_Again_SaysAlreadySet()
 	{
 		CancellationToken token = TestContext.Current.CancellationToken;
-		await GitAlias.InstallAsync("cq", new StringWriter(), ConfigFile, token);
+		await GitAlias.InstallAsync(
+			"cq",
+			new StringWriter(),
+			ConfigFile,
+			token);
 		var output = new StringWriter();
 
-		bool ok = await GitAlias.InstallAsync("cq", output, ConfigFile, token);
+		bool ok = await GitAlias.InstallAsync(
+			"cq",
+			output,
+			ConfigFile,
+			token);
 
 		Assert.True(ok);
 		Assert.Contains("✓ Alias already set", output.ToString());
@@ -108,7 +115,11 @@ public class GitAliasTests : IDisposable
 	public async Task GitDashC_OnCommit_DoesNotPersistTheSkip()
 	{
 		string repo = Path.Combine(_root, "repo");
-		await TestGit.RunAsync("init", "--quiet", "--template=", repo);
+		await TestGit.RunAsync(
+			"init",
+			"--quiet",
+			"--template=",
+			repo);
 		await TestGit.RunAsync(
 			"-C",
 			repo,

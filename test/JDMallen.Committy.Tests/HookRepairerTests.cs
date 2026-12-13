@@ -149,9 +149,11 @@ public class HookRepairerTests
 					TestContext.Current.CancellationToken);
 
 			Assert.Equal(HookRepairOutcome.Updated, result.Outcome);
-			Assert.Equal(OLD_HOOK, await File.ReadAllTextAsync(
-				hookPath,
-				TestContext.Current.CancellationToken));
+			Assert.Equal(
+				OLD_HOOK,
+				await File.ReadAllTextAsync(
+					hookPath,
+					TestContext.Current.CancellationToken));
 		}
 		finally
 		{
@@ -225,9 +227,11 @@ public class HookRepairerTests
 
 			Assert.Equal(HookRepairOutcome.SkippedForeign, result.Outcome);
 			Assert.Contains("custom core.hooksPath", result.Detail);
-			Assert.Equal(FOREIGN_HOOK, await File.ReadAllTextAsync(
-				hookPath,
-				TestContext.Current.CancellationToken));
+			Assert.Equal(
+				FOREIGN_HOOK,
+				await File.ReadAllTextAsync(
+					hookPath,
+					TestContext.Current.CancellationToken));
 		}
 		finally
 		{
@@ -250,9 +254,11 @@ public class HookRepairerTests
 					TestContext.Current.CancellationToken);
 
 			Assert.Equal(HookRepairOutcome.SkippedForeign, result.Outcome);
-			Assert.Equal(FOREIGN_HOOK, await File.ReadAllTextAsync(
-				hookPath,
-				TestContext.Current.CancellationToken));
+			Assert.Equal(
+				FOREIGN_HOOK,
+				await File.ReadAllTextAsync(
+					hookPath,
+					TestContext.Current.CancellationToken));
 		}
 		finally
 		{
@@ -544,9 +550,11 @@ public class HookRepairerTests
 					TestContext.Current.CancellationToken);
 
 			Assert.Equal(HookRepairOutcome.SkippedForeign, result.Outcome);
-			Assert.Equal(handWritten, await File.ReadAllTextAsync(
-				hookPath,
-				TestContext.Current.CancellationToken));
+			Assert.Equal(
+				handWritten,
+				await File.ReadAllTextAsync(
+					hookPath,
+					TestContext.Current.CancellationToken));
 		}
 		finally
 		{

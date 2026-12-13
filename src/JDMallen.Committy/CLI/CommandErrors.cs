@@ -32,7 +32,9 @@ public static class CommandErrors
 		}
 		catch (Exception ex)
 		{
-			await Console.Error.WriteLineAsync($"Error: {ex.Message}");
+			await Console.Error.WriteLineAsync(
+				$"Error: {ex.Message}",
+				cancellationToken);
 
 			return 1;
 		}

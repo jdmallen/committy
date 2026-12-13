@@ -157,8 +157,8 @@ public class CommitMessageGeneratorTests
 			false,
 			TestContext.Current.CancellationToken);
 
-		Assert.Single(result.Messages);
-		Assert.Equal("feat: do thing\n\nDetail.", result.Messages[0]);
+		string item = Assert.Single(result.Messages);
+		Assert.Equal("feat: do thing\n\nDetail.", item);
 		Assert.Equal(new TokenUsage(1200, 34), result.Usage);
 
 		// The generator builds the prompt; title+body mode uses the larger token budget.

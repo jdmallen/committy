@@ -87,8 +87,10 @@ internal sealed class TerminalSkipKeyListener : ISkipKeyListener
 
 	private readonly FileStream _tty;
 	private readonly string _savedMode;
+
 	private readonly TaskCompletionSource _pressed =
 		new(TaskCreationOptions.RunContinuationsAsynchronously);
+
 	private readonly CancellationTokenSource _stop = new();
 	private readonly List<PosixSignalRegistration> _signals = [];
 	private Task _readLoop = Task.CompletedTask;
@@ -122,7 +124,7 @@ internal sealed class TerminalSkipKeyListener : ISkipKeyListener
 				0);
 		}
 		catch (Exception ex) when (ex is IOException
-			or UnauthorizedAccessException)
+									   or UnauthorizedAccessException)
 		{
 			return null;
 		}
@@ -163,7 +165,9 @@ internal sealed class TerminalSkipKeyListener : ISkipKeyListener
 
 		listener._raw = true;
 		listener.Write(PROMPT);
-		listener._readLoop = Task.Run(listener.ReadLoop, CancellationToken.None);
+		listener._readLoop = Task.Run(
+			listener.ReadLoop,
+			CancellationToken.None);
 
 		return listener;
 	}
@@ -189,27 +193,30 @@ internal sealed class TerminalSkipKeyListener : ISkipKeyListener
 		{
 			int key = ReadByte();
 
-			if (key is 's' or 'S')
+			switch (key)
 			{
-				_pressed.TrySetResult();
-
-				return;
-			}
-
-			// Arrow and function keys start with Esc too, followed at once by
-			// [ or O; only a lone Esc skips.
-			if (key == ESCAPE)
-			{
-				int next = ReadByte();
-
-				if (next < 0)
-				{
+				case 's' or 'S':
 					_pressed.TrySetResult();
 
 					return;
-				}
 
-				Drain();
+				// Arrow and function keys start with Esc too, followed at once by
+				// [ or O; only a lone Esc skips.
+				case ESCAPE:
+					{
+						int next = ReadByte();
+
+						if (next < 0)
+						{
+							_pressed.TrySetResult();
+
+							return;
+						}
+
+						Drain();
+
+						break;
+					}
 			}
 		}
 	}
@@ -266,7 +273,7 @@ internal sealed class TerminalSkipKeyListener : ISkipKeyListener
 			}
 		}
 		catch (Exception ex) when (ex is IOException
-			or ObjectDisposedException)
+									   or ObjectDisposedException)
 		{
 			// Best effort: the mode still has to be put back.
 		}
@@ -277,7 +284,7 @@ internal sealed class TerminalSkipKeyListener : ISkipKeyListener
 			stty?.WaitForExit(TimeSpan.FromSeconds(2));
 		}
 		catch (Exception ex) when (ex is InvalidOperationException
-			or System.ComponentModel.Win32Exception)
+									   or System.ComponentModel.Win32Exception)
 		{
 			// Nothing more to try; `stty sane` or `reset` fixes the terminal.
 		}

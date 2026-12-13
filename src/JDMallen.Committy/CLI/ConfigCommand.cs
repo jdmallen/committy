@@ -66,21 +66,22 @@ public static class ConfigCommand
 		};
 
 		command.SetAction((parseResult, cancellationToken) =>
-			CommandErrors.HandleAsync(() =>
-				RunAsync(
-					new ConfigFlags(
-						parseResult.GetValue(providerOption),
-						parseResult.GetValue(apiKeyOption),
-						parseResult.GetValue(endpointOption),
-						parseResult.GetValue(deploymentOption),
-						parseResult.GetValue(modelOption),
-						parseResult.GetValue(azureAuthOption),
-						parseResult.GetValue(tenantOption),
-						parseResult.GetValue(credentialOption),
-						parseResult.GetValue(titlesOnlyOption),
-						parseResult.GetValue(noTitlesOnlyOption),
-						!parseResult.GetValue(localOption)),
-					cancellationToken),
+			CommandErrors.HandleAsync(
+				() =>
+					RunAsync(
+						new ConfigFlags(
+							parseResult.GetValue(providerOption),
+							parseResult.GetValue(apiKeyOption),
+							parseResult.GetValue(endpointOption),
+							parseResult.GetValue(deploymentOption),
+							parseResult.GetValue(modelOption),
+							parseResult.GetValue(azureAuthOption),
+							parseResult.GetValue(tenantOption),
+							parseResult.GetValue(credentialOption),
+							parseResult.GetValue(titlesOnlyOption),
+							parseResult.GetValue(noTitlesOnlyOption),
+							!parseResult.GetValue(localOption)),
+						cancellationToken),
 				cancellationToken));
 
 		return command;
@@ -99,7 +100,7 @@ public static class ConfigCommand
 				$"'{tenantFlag}' is not a tenant GUID or domain name.");
 		}
 
-		if (flags.TitlesOnly && flags.NoTitlesOnly)
+		if (flags is { TitlesOnly: true, NoTitlesOnly: true })
 		{
 			throw new InvalidOperationException(
 				"--titles-only and --no-titles-only cannot be used together.");
@@ -437,16 +438,6 @@ public static class ConfigCommand
 	}
 
 	/// <summary>
-	/// The provider from the flag, else asked for with
-	/// <paramref name="current" /> (the stored value in the scope being
-	/// written) as the default.
-	/// </summary>
-	/// <summary>
-	/// <paramref name="value" /> in double quotes when it contains whitespace,
-	/// so a printed command pastes as one argument in POSIX shells,
-	/// PowerShell and cmd alike.
-	/// </summary>
-	/// <summary>
 	/// The bracketed text a prompt shows: the value stored in the scope being
 	/// written, and, when another scope's value is the one that applies, that
 	/// value and its scope too. With nothing set anywhere, the built-in
@@ -475,7 +466,7 @@ public static class ConfigCommand
 			(null, true, _) =>
 				$"unset; {inEffect!.Value} from {inEffect.Scope} applies",
 			(null, false, not null) => $"unset; default {builtInDefault}",
-			(null, false, null) => null,
+			(null, false, null)     => null,
 		};
 	}
 
@@ -504,14 +495,25 @@ public static class ConfigCommand
 		return CommittyConfigResolver.SettingEnvironmentVariables
 				.GetValueOrDefault(key) is { } variable
 			&& Environment.GetEnvironmentVariable(variable)?.Trim() is
-				{ Length: > 0 } value
+			{
+				Length: > 0,
+			} value
 				? new GitConfigValue(value, $"${variable}")
 				: null;
 	}
 
+	/// <summary>
+	/// <paramref name="value" /> in double quotes when it contains whitespace,
+	/// so a printed command pastes as one argument in POSIX shells,
+	/// PowerShell and cmd alike.
+	/// </summary>
 	private static string QuoteForShell(string value) =>
 		value.Any(char.IsWhiteSpace) ? $"\"{value}\"" : value;
 
+	/// <summary>
+	/// The provider from the flag, else asked for with
+	/// <paramref name="current" /> as the default.
+	/// </summary>
 	/// <param name="flag">The --provider value, if given.</param>
 	/// <param name="stored">The provider stored in the scope being written.</param>
 	/// <param name="description">
@@ -631,7 +633,6 @@ public static class ConfigCommand
 		string? RetryHint = null,
 		bool DashUnsets = false);
 
-
 	/// <summary>The <c>committy config</c> flags, as parsed.</summary>
 	/// <param name="Global">
 	/// True to write the global config; false for <c>--local</c>.
@@ -677,14 +678,16 @@ public static class ConfigCommand
 
 		if (field.DashUnsets && value?.Trim() == "-")
 		{
-			if (stored is not null)
+			if (stored is null)
 			{
-				await GitConfigStore.UnsetAsync(
-					field.Key,
-					global,
-					cancellationToken);
-				written.Add((field.Key, null));
+				return;
 			}
+
+			await GitConfigStore.UnsetAsync(
+				field.Key,
+				global,
+				cancellationToken);
+			written.Add((field.Key, null));
 
 			return;
 		}
@@ -699,8 +702,8 @@ public static class ConfigCommand
 			}
 
 			while (normalized is null
-				&& value is not null
-				&& !Console.IsInputRedirected)
+				   && value is not null
+				   && !Console.IsInputRedirected)
 			{
 				Console.WriteLine($"  {field.RetryHint}");
 				value = ConsolePrompts.Prompt(

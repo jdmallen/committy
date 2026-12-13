@@ -36,12 +36,13 @@ public static class SkipCommand
 		});
 
 		command.SetAction((parseResult, cancellationToken) =>
-			CommandErrors.HandleAsync(() =>
-				RunAsync(
-					parseResult.GetValue(cancelOption),
-					parseResult.GetValue(statusOption),
-					Console.Out,
-					cancellationToken),
+			CommandErrors.HandleAsync(
+				() =>
+					RunAsync(
+						parseResult.GetValue(cancelOption),
+						parseResult.GetValue(statusOption),
+						Console.Out,
+						cancellationToken),
 				cancellationToken));
 
 		return command;
@@ -64,7 +65,8 @@ public static class SkipCommand
 			await output.WriteLineAsync(
 				await SkipSentinel.IsArmedAsync(cancellationToken)
 					? "A skip is armed: committy will skip the next commit."
-					: "No skip is armed.");
+					: "No skip is armed.",
+				cancellationToken);
 
 			return 0;
 		}
@@ -74,14 +76,16 @@ public static class SkipCommand
 			await output.WriteLineAsync(
 				await SkipSentinel.DisarmAsync(cancellationToken)
 					? "Skip cancelled: committy will run on the next commit."
-					: "No skip was armed; nothing to cancel.");
+					: "No skip was armed; nothing to cancel.",
+				cancellationToken);
 
 			return 0;
 		}
 
 		await SkipSentinel.ArmAsync(cancellationToken);
 		await output.WriteLineAsync(
-			"✓ Committy will skip the next commit here. Undo with `committy skip --cancel`.");
+			"✓ Committy will skip the next commit here. Undo with `committy skip --cancel`.",
+			cancellationToken);
 
 		return 0;
 	}

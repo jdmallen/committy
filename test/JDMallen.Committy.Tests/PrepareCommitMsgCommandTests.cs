@@ -5,15 +5,17 @@ namespace JDMallen.Committy.Tests;
 /// write a non-comment line it did not get from the model, and leave the
 /// file alone when there is nothing to do.
 /// </summary>
-public class PrepareCommitMsgCommandTests : IDisposable
+public sealed class PrepareCommitMsgCommandTests : IDisposable
 {
 	private const string GIT_TEMPLATE =
 		"\n# Please enter the commit message for your changes.\n";
 
 	private readonly string _commitMsgFile = Path.GetTempFileName();
 
-	public PrepareCommitMsgCommandTests() =>
+	public PrepareCommitMsgCommandTests()
+	{
 		File.WriteAllText(_commitMsgFile, GIT_TEMPLATE);
+	}
 
 	public void Dispose() => File.Delete(_commitMsgFile);
 
@@ -108,12 +110,14 @@ public class PrepareCommitMsgCommandTests : IDisposable
 	{
 		await PrepareCommitMsgCommand.RunAsync(
 			_commitMsgFile,
-			Steps(patch: null),
+			Steps(null),
 			TestContext.Current.CancellationToken);
 
-		Assert.Equal(GIT_TEMPLATE, await File.ReadAllTextAsync(
-			_commitMsgFile,
-			TestContext.Current.CancellationToken));
+		Assert.Equal(
+			GIT_TEMPLATE,
+			await File.ReadAllTextAsync(
+				_commitMsgFile,
+				TestContext.Current.CancellationToken));
 	}
 
 	[Fact]
@@ -251,12 +255,14 @@ public class PrepareCommitMsgCommandTests : IDisposable
 
 		await PrepareCommitMsgCommand.RunAsync(
 			_commitMsgFile,
-			Steps(patch: null, sentinel: sentinel),
+			Steps(null, sentinel: sentinel),
 			TestContext.Current.CancellationToken);
 
-		Assert.Equal(GIT_TEMPLATE, await File.ReadAllTextAsync(
-			_commitMsgFile,
-			TestContext.Current.CancellationToken));
+		Assert.Equal(
+			GIT_TEMPLATE,
+			await File.ReadAllTextAsync(
+				_commitMsgFile,
+				TestContext.Current.CancellationToken));
 		Assert.True(sentinel.Armed);
 	}
 
@@ -265,11 +271,12 @@ public class PrepareCommitMsgCommandTests : IDisposable
 	{
 		var listener = new FakeListener(true);
 		var recorded = new List<TokenUsage?>();
-		CancellationToken generationToken = default;
+		CancellationToken generationToken = CancellationToken.None;
 
 		await PrepareCommitMsgCommand.RunAsync(
 			_commitMsgFile,
 			Steps(
+
 				// Never finishes on its own: the skip must not wait for it.
 				generateAsync: cancellationToken =>
 				{
@@ -304,9 +311,11 @@ public class PrepareCommitMsgCommandTests : IDisposable
 				listener: listener),
 			TestContext.Current.CancellationToken);
 
-		Assert.StartsWith("feat: add thing", await File.ReadAllTextAsync(
-			_commitMsgFile,
-			TestContext.Current.CancellationToken));
+		Assert.StartsWith(
+			"feat: add thing",
+			await File.ReadAllTextAsync(
+				_commitMsgFile,
+				TestContext.Current.CancellationToken));
 		Assert.True(listener.Disposed);
 	}
 

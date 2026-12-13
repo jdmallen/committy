@@ -16,6 +16,7 @@ internal abstract class Program
 		rootCommand.Subcommands.Add(InstallHookCommand.Build());
 		rootCommand.Subcommands.Add(RepairHooksCommand.Build());
 		rootCommand.Subcommands.Add(ConfigCommand.Build());
+		rootCommand.Subcommands.Add(SkipCommand.Build());
 
 		// Windows consoles default to an OEM code page, which turns ✓, —,
 		// arrows and typographic quotes into '?'. Only when stdout is the

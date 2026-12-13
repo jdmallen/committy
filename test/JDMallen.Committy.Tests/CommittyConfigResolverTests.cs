@@ -307,4 +307,42 @@ public class CommittyConfigResolverTests
 	[InlineData("  plain  ", "plain")]
 	public void Unquote_StripsOneMatchingPair(string line, string expected) =>
 		Assert.Equal(expected, CommittyConfigResolver.Unquote(line));
+
+	[Theory]
+	[InlineData("true", true)]
+	[InlineData("yes", true)]
+	[InlineData("1", true)]
+	[InlineData("false", false)]
+	[InlineData("", false)]
+	public async Task Skip_FromGitConfig_IsTruthyOnly(string value, bool skip)
+	{
+		_gitConfig[CommittyConfigResolver.SKIP_KEY] = value;
+
+		CommittyConfig config = await Resolve();
+
+		Assert.Equal(skip, config.SkipScope is not null);
+	}
+
+	[Fact]
+	public void Skip_KeepsTheScope()
+	{
+		CommittyConfig config = CommittyConfigResolver.Resolve(
+			null,
+			_ => null,
+			new Dictionary<string, GitConfigValue>
+			{
+				[CommittyConfigResolver.SKIP_KEY] =
+					new("true", "command"),
+			});
+
+		Assert.Equal("command", config.SkipScope);
+	}
+
+	[Fact]
+	public async Task Skip_Unset_IsNull()
+	{
+		CommittyConfig config = await Resolve();
+
+		Assert.Null(config.SkipScope);
+	}
 }

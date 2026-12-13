@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0]
+
+### Added
+
+- Ways to skip committy for a commit:
+  - `git -c committy.skip=true commit` skips the hook for that one commit; a
+    `-c` setting never persists. `committy install-hook --alias [name]` also
+    sets a global git alias for it (`git cq` by default). Setting
+    `committy.skip` with `git config` turns the hook off until it is unset,
+    and `committy --info` shows it.
+  - `committy skip` skips the next commit in the repository (per worktree);
+    `--cancel` undoes it and `--status` shows it.
+  - Pressing Esc or `s` while the hook is generating skips the suggestion and
+    opens the editor at once (Linux and macOS terminals).
+- A skipped commit gets one comment line saying why, so a missing suggestion
+  is never a mystery.
+
 ## [1.11.0]
 
 ### Added

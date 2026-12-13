@@ -353,6 +353,14 @@ public sealed class CommittyConfig
 
 	public bool TitlesOnly { get; init; }
 
+	/// <summary>
+	/// Where a truthy <see cref="CommittyConfigResolver.SKIP_KEY" /> came
+	/// from (a git config scope such as "command", "local" or "global"), or
+	/// null when the hook should run. Only the hook reads it; running
+	/// committy by hand is an explicit request.
+	/// </summary>
+	public string? SkipScope { get; init; }
+
 	/// <inheritdoc cref="ProviderConfig.MaxTokensOverride" />
 	public int? MaxTokensOverride => Provider.MaxTokensOverride;
 

@@ -94,18 +94,52 @@ public static class HookInstaller
 	/// <param name="force">
 	/// Replace a hook committy did not write, keeping it as <c>.bak</c>.
 	/// </param>
+	/// <param name="alias">
+	/// Also set this global git alias for committing without committy
+	/// (<see cref="GitAlias" />); null for none. Only the alias step fails
+	/// when the name is taken: the hook is installed either way.
+	/// </param>
 	/// <param name="cancellationToken">A token to cancel the operation.</param>
-	/// <returns>0 on success.</returns>
+	/// <returns>0 on success; 1 when the hook was installed but the alias was
+	/// not.</returns>
 	/// <exception cref="InvalidOperationException">
 	/// The install failed; the message says why. <see cref="CommandErrors" />
 	/// prints it to stderr and exits 1.
 	/// </exception>
-	public static Task<int> InstallAsync(
+	public static async Task<int> InstallAsync(
 		bool global,
 		string? repoPath,
 		TextWriter output,
 		bool force = false,
-		CancellationToken cancellationToken = default) =>
+		string? alias = null,
+		CancellationToken cancellationToken = default)
+	{
+		int code = await InstallHookAsync(
+			global,
+			repoPath,
+			output,
+			force,
+			cancellationToken);
+
+		if (code != 0 || alias is null)
+		{
+			return code;
+		}
+
+		return await GitAlias.InstallAsync(
+			alias,
+			output,
+			cancellationToken: cancellationToken)
+			? 0
+			: 1;
+	}
+
+	private static Task<int> InstallHookAsync(
+		bool global,
+		string? repoPath,
+		TextWriter output,
+		bool force,
+		CancellationToken cancellationToken) =>
 		global
 			? InstallGlobalAsync(
 				output,

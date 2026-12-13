@@ -218,6 +218,43 @@ values: `1`, `true`, `yes`, `on`, case-insensitive) or run
 git config. `committy config --no-titles-only` turns it back off, and the
 interactive `committy config` asks for it too.
 
+### Skipping committy
+
+Sometimes there is no point in generating a message: you are pasting one in
+from elsewhere, or you are in a hurry. Each skip leaves one comment line in
+the message (stripped by git) saying why.
+
+| How                                  | Skips                                                     |
+|--------------------------------------|-----------------------------------------------------------|
+| `git cq` (or `git -c committy.skip=true commit`) | This commit only                              |
+| `committy skip`                      | The next commit in this repository                        |
+| Esc or `s` while it is generating    | This commit; the editor opens at once                     |
+| `git config committy.skip true`      | Every commit, until `git config --unset committy.skip`    |
+
+- **`git cq`**: `committy install-hook --alias` sets up this global alias
+  (`--alias <name>` picks another name). It runs
+  `git -c committy.skip=true commit`, and a `-c` setting lasts only for that
+  one git run, so later commits are not affected. Arguments pass through:
+  `git cq -a`, `git cq -v`. If an alias of that name already exists, it is
+  left alone and only the alias step fails; the hook is still installed.
+- **`committy skip`**: used up by the next commit where committy would
+  generate a message. Commits that never run committy (`-m`, `-F`, `-t`,
+  `--amend`, merges) and commits with nothing staged leave it armed. It is
+  used up when the hook runs, so aborting that commit does not bring it
+  back. `committy skip --cancel` undoes it, `committy skip --status` shows
+  it, and each worktree has its own.
+- **Esc or `s`**: while committy waits on the provider, the terminal shows
+  `committy: generating... (Esc or s to skip)`. Ctrl+C still aborts the whole
+  commit. If the suggestion arrives at the same moment, it is used. This
+  needs a terminal: there is no prompt in IDEs, GUI clients or CI, nor on
+  Windows, where Git Bash's terminal does not pass keys to hooks.
+- **`git config committy.skip true`** (`--global` or per repository) turns
+  the hook off until unset; `committy --info` shows it as `skip: on`.
+
+Commits that already skip committy, with nothing to set up:
+`git commit -m "..."`, `git commit -F -` (paste, then Ctrl+D),
+`git commit -t /dev/null` (an empty editor) and `git commit -C <commit>`.
+
 ### Manual usage
 
 You can also run committy directly, without the hook:
@@ -335,6 +372,8 @@ normal run.
 | `committy prepare-commit-msg <file>`    | Git hook entry point; writes suggestions into the given commit message file. (Normally invoked by the hook, not by hand.)                      |
 | `committy install-hook [repo]`          | Install the hook into a repository (defaults to the current directory).                                                                        |
 | `committy install-hook --global`        | Install the hook as a global template for all future repositories.                                                                             |
+| `committy install-hook --alias [name]`  | Also set a global git alias (`git cq` by default) that commits without committy. See [Skipping committy](#skipping-committy).                  |
+| `committy skip [--cancel\|--status]`    | Skip committy for the next commit in this repository, undo that, or show whether it is armed.                                                 |
 | `committy repair-hooks [--scan <dir>]…` | Replace stale committy hooks with the current trampoline (current repo by default; `--scan` sweeps a tree; `--git-dir` targets a headless repo; `--global` re-stamps the template). |
 
 ## Options

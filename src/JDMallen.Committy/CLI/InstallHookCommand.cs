@@ -21,6 +21,13 @@ public static class InstallHookCommand
 			Description =
 				"Replace an existing prepare-commit-msg hook that committy did not write; the old hook is backed up first",
 		};
+		var aliasOption = new Option<string?>("--alias")
+		{
+			Description =
+				$"Also set a global git alias that commits without committy (default name: {GitAlias.DEFAULT_NAME}); `git {GitAlias.DEFAULT_NAME}` runs `git {GitAlias.Value}`",
+			Arity = ArgumentArity.ZeroOrOne,
+			HelpName = "name",
+		};
 		var repoArgument = new Argument<string?>("repo")
 		{
 			Description =
@@ -34,8 +41,21 @@ public static class InstallHookCommand
 		{
 			globalOption,
 			forceOption,
+			aliasOption,
 			repoArgument,
 		};
+
+		// --alias takes an optional name, so `--alias ~/repo` would read the
+		// repository as the name; stop before installing anything.
+		command.Validators.Add(result =>
+		{
+			if (result.GetValue(aliasOption) is { } name
+				&& !GitAlias.IsValidName(name))
+			{
+				result.AddError(
+					$"'{name}' is not a valid alias name (letters, digits and dashes). To name a repository too, put it before --alias.");
+			}
+		});
 
 		command.SetAction((parseResult, cancellationToken) =>
 			CommandErrors.HandleAsync(() =>
@@ -44,6 +64,12 @@ public static class InstallHookCommand
 					parseResult.GetValue(repoArgument),
 					Console.Out,
 					parseResult.GetValue(forceOption),
+
+					// --alias with no name means the default one.
+					parseResult.GetResult(aliasOption) is null
+						? null
+						: parseResult.GetValue(aliasOption)
+						?? GitAlias.DEFAULT_NAME,
 					cancellationToken),
 				cancellationToken));
 

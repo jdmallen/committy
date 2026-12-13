@@ -80,6 +80,19 @@ public static class PrepareCommitMsgCommand
 		HookSteps steps,
 		CancellationToken cancellationToken)
 	{
+		// Config first: `git -c committy.skip=true commit` skips before any
+		// other work.
+		CommittyConfig config = await steps.ResolveConfig(cancellationToken);
+
+		if (config.SkipScope is { } skipScope)
+		{
+			await AppendLinesAsync(
+				commitMsgFile,
+				[SkippedBySettingComment(skipScope)]);
+
+			return;
+		}
+
 		// Nothing staged → no-op, so an empty commit message stays clean.
 		string? patch = await steps.GetStagedDiff(cancellationToken);
 
@@ -88,7 +101,16 @@ public static class PrepareCommitMsgCommand
 			return;
 		}
 
-		CommittyConfig config = await steps.ResolveConfig(cancellationToken);
+		// After the diff check, so a commit git is about to refuse (nothing
+		// staged) leaves an armed `committy skip` for the next one.
+		if (await steps.TryConsumeSkipSentinel(cancellationToken))
+		{
+			await AppendLinesAsync(
+				commitMsgFile,
+				["# Committy: skipped (committy skip)."]);
+
+			return;
+		}
 
 		if (GenerateCommand.CheckReady(config) is { } error)
 		{
@@ -103,10 +125,21 @@ public static class PrepareCommitMsgCommand
 			return;
 		}
 
-		CommitSuggestions suggestions = await steps.Generate(
+		CommitSuggestions? suggestions = await GenerateOrSkipAsync(
 			config,
 			patch,
+			steps,
 			cancellationToken);
+
+		if (suggestions is null)
+		{
+			await AppendLinesAsync(
+				commitMsgFile,
+				["# Committy: skipped (key pressed)."]);
+
+			return;
+		}
+
 		steps.RecordUsage(suggestions.Usage);
 
 		if (suggestions.Messages.Count == 0)
@@ -135,6 +168,60 @@ public static class PrepareCommitMsgCommand
 			commitMsgFile,
 			composed,
 			cancellationToken);
+	}
+
+	/// <summary>
+	/// The comment for a skip set in git config. One set with <c>git -c</c>
+	/// lasts only for that commit; any other scope stays until unset, so the
+	/// comment says how.
+	/// </summary>
+	public static string SkippedBySettingComment(string scope) =>
+		scope switch
+		{
+			"command" =>
+				$"# Committy: skipped (git -c {CommittyConfigResolver.SKIP_KEY}).",
+			"local" or "global" or "system" or "worktree" =>
+				$"# Committy: skipped ({CommittyConfigResolver.SKIP_KEY} is set in {scope} config; unset it with `git config --{scope} --unset {CommittyConfigResolver.SKIP_KEY}`).",
+			_ =>
+				$"# Committy: skipped ({CommittyConfigResolver.SKIP_KEY} is set; unset it with `git config --unset {CommittyConfigResolver.SKIP_KEY}`).",
+		};
+
+	/// <summary>
+	/// Generates while watching for a skip key. Null when the key wins: the
+	/// provider call is cancelled and left to finish on its own, so the
+	/// editor opens at once. When generation finishes first, even by a
+	/// moment, its result is used.
+	/// </summary>
+	private static async Task<CommitSuggestions?> GenerateOrSkipAsync(
+		CommittyConfig config,
+		string patch,
+		HookSteps steps,
+		CancellationToken cancellationToken)
+	{
+		await using ISkipKeyListener listener =
+			await steps.StartSkipKeyListener(cancellationToken);
+		using var generation =
+			CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		Task<CommitSuggestions> generate =
+			steps.Generate(config, patch, generation.Token);
+
+		// WhenAny picks the first of the list when both are done.
+		if (await Task.WhenAny(generate, listener.Pressed) == generate)
+		{
+			return await generate;
+		}
+
+		await generation.CancelAsync();
+
+		// Observe the abandoned call's exception (it is now cancelled), so it
+		// is never reported as unobserved.
+		_ = generate.ContinueWith(
+			task => task.Exception,
+			CancellationToken.None,
+			TaskContinuationOptions.OnlyOnFaulted,
+			TaskScheduler.Default);
+
+		return null;
 	}
 
 	private static async Task AppendLinesAsync(
@@ -166,18 +253,26 @@ public static class PrepareCommitMsgCommand
 /// <summary>
 /// The hook's outside steps, so tests can run
 /// <see cref="PrepareCommitMsgCommand.RunAsync" /> without git, a provider,
-/// or the user's token usage log.
+/// the user's token usage log, the skip sentinel or the terminal.
 /// </summary>
 /// <param name="GetStagedDiff">The staged diff, or null when none.</param>
 /// <param name="ResolveConfig">The committy config in effect.</param>
 /// <param name="Generate">Asks the provider for suggestions.</param>
 /// <param name="RecordUsage">Adds a run's tokens to the lifetime totals.</param>
+/// <param name="TryConsumeSkipSentinel">
+/// Uses up an armed <c>committy skip</c>; true when there was one.
+/// </param>
+/// <param name="StartSkipKeyListener">
+/// Starts watching for a skip key while generating.
+/// </param>
 public sealed record HookSteps(
 	Func<CancellationToken, Task<string?>> GetStagedDiff,
 	Func<CancellationToken, Task<CommittyConfig>> ResolveConfig,
 	Func<CommittyConfig, string, CancellationToken, Task<CommitSuggestions>>
 		Generate,
-	Action<TokenUsage?> RecordUsage)
+	Action<TokenUsage?> RecordUsage,
+	Func<CancellationToken, Task<bool>> TryConsumeSkipSentinel,
+	Func<CancellationToken, Task<ISkipKeyListener>> StartSkipKeyListener)
 {
 	/// <summary>
 	/// The real steps. A hook never opens a browser from inside
@@ -194,5 +289,7 @@ public sealed record HookSteps(
 			config.TitlesOnly,
 			false,
 			cancellationToken),
-		GenerateCommand.RecordUsage);
+		GenerateCommand.RecordUsage,
+		SkipSentinel.TryConsumeAsync,
+		SkipKeyListener.StartAsync);
 }

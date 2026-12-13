@@ -33,14 +33,62 @@ public class PrepareCommitMsgCommandTests : IDisposable
 		string? patch = "diff --git a/f b/f\n+x",
 		CommittyConfig? config = null,
 		Func<CommitSuggestions>? generate = null,
-		List<TokenUsage?>? recorded = null) =>
+		List<TokenUsage?>? recorded = null,
+		FakeSentinel? sentinel = null,
+		Func<CancellationToken, Task<CommitSuggestions>>? generateAsync =
+			null,
+		FakeListener? listener = null) =>
 		new(
 			_ => Task.FromResult(patch),
 			_ => Task.FromResult(config ?? ReadyConfig()),
-			(_, _, _) => Task.FromResult(
-				generate?.Invoke()
-				?? throw new InvalidOperationException("generate not set")),
-			usage => recorded?.Add(usage));
+			(_, _, cancellationToken) => generateAsync is not null
+				? generateAsync(cancellationToken)
+				: Task.FromResult(
+					generate?.Invoke()
+					?? throw new InvalidOperationException(
+						"generate not set")),
+			usage => recorded?.Add(usage),
+			_ => Task.FromResult(sentinel?.Consume() ?? false),
+			_ => Task.FromResult<ISkipKeyListener>(
+				listener ?? new FakeListener()));
+
+	/// <summary>An armed or unarmed <c>committy skip</c>.</summary>
+	private sealed class FakeSentinel(bool armed)
+	{
+		public bool Armed { get; private set; } = armed;
+
+		public bool Consume()
+		{
+			bool was = Armed;
+			Armed = false;
+
+			return was;
+		}
+	}
+
+	/// <summary>A terminal whose skip key is pressed, or never.</summary>
+	private sealed class FakeListener(bool pressed = false) : ISkipKeyListener
+	{
+		public Task Pressed { get; } = pressed
+			? Task.CompletedTask
+			: new TaskCompletionSource().Task;
+
+		public bool Disposed { get; private set; }
+
+		public ValueTask DisposeAsync()
+		{
+			Disposed = true;
+
+			return ValueTask.CompletedTask;
+		}
+	}
+
+	private static CommittyConfig SkipConfig(string scope) =>
+		new()
+		{
+			Provider = ReadyConfig().Provider,
+			SkipScope = scope,
+		};
 
 	private string AppendedText() =>
 		File.ReadAllText(_commitMsgFile)[GIT_TEMPLATE.Length..];
@@ -146,5 +194,138 @@ public class PrepareCommitMsgCommandTests : IDisposable
 		Assert.StartsWith("feat: add thing\n\nWhy it matters.", text);
 		Assert.Contains("# Please enter the commit message", text);
 		Assert.Equal([usage], recorded);
+	}
+
+	[Fact]
+	public async Task RunAsync_SkipFromGitDashC_SkipsBeforeAnythingElse()
+	{
+		var sentinel = new FakeSentinel(true);
+
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(config: SkipConfig("command"), sentinel: sentinel),
+			TestContext.Current.CancellationToken);
+
+		AssertOnlyCommentsAppended();
+		Assert.Equal(
+			"# Committy: skipped (git -c committy.skip).\n",
+			AppendedText());
+		Assert.True(sentinel.Armed);
+	}
+
+	[Fact]
+	public async Task RunAsync_PersistentSkip_SaysHowToUnsetIt()
+	{
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(config: SkipConfig("global")),
+			TestContext.Current.CancellationToken);
+
+		AssertOnlyCommentsAppended();
+		Assert.Contains("set in global config", AppendedText());
+		Assert.Contains(
+			"git config --global --unset committy.skip",
+			AppendedText());
+	}
+
+	[Fact]
+	public async Task RunAsync_SkipArmed_ConsumesItAndSkips()
+	{
+		var sentinel = new FakeSentinel(true);
+
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(sentinel: sentinel),
+			TestContext.Current.CancellationToken);
+
+		Assert.Equal(
+			"# Committy: skipped (committy skip).\n",
+			AppendedText());
+		Assert.False(sentinel.Armed);
+	}
+
+	[Fact]
+	public async Task RunAsync_SkipArmedNothingStaged_KeepsItArmed()
+	{
+		var sentinel = new FakeSentinel(true);
+
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(patch: null, sentinel: sentinel),
+			TestContext.Current.CancellationToken);
+
+		Assert.Equal(GIT_TEMPLATE, await File.ReadAllTextAsync(
+			_commitMsgFile,
+			TestContext.Current.CancellationToken));
+		Assert.True(sentinel.Armed);
+	}
+
+	[Fact]
+	public async Task RunAsync_KeyPressedWhileGenerating_SkipsAtOnce()
+	{
+		var listener = new FakeListener(true);
+		var recorded = new List<TokenUsage?>();
+		CancellationToken generationToken = default;
+
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(
+				// Never finishes on its own: the skip must not wait for it.
+				generateAsync: cancellationToken =>
+				{
+					generationToken = cancellationToken;
+
+					return new TaskCompletionSource<CommitSuggestions>()
+						.Task;
+				},
+				recorded: recorded,
+				listener: listener),
+			TestContext.Current.CancellationToken);
+
+		Assert.Equal(
+			"# Committy: skipped (key pressed).\n",
+			AppendedText());
+		Assert.True(generationToken.IsCancellationRequested);
+		Assert.True(listener.Disposed);
+		Assert.Empty(recorded);
+	}
+
+	[Fact]
+	public async Task RunAsync_GenerationDoneAndKeyPressed_ResultWins()
+	{
+		var listener = new FakeListener(true);
+
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(
+				generate: () => new CommitSuggestions(
+					["feat: add thing"],
+					null),
+				listener: listener),
+			TestContext.Current.CancellationToken);
+
+		Assert.StartsWith("feat: add thing", await File.ReadAllTextAsync(
+			_commitMsgFile,
+			TestContext.Current.CancellationToken));
+		Assert.True(listener.Disposed);
+	}
+
+	[Fact]
+	public async Task RunAsync_TimeoutWithoutKeyPress_ReportsTheError()
+	{
+		var listener = new FakeListener();
+
+		await PrepareCommitMsgCommand.RunAsync(
+			_commitMsgFile,
+			Steps(
+				generateAsync: _ => Task.FromException<CommitSuggestions>(
+					new TaskCanceledException("The request timed out.")),
+				listener: listener),
+			TestContext.Current.CancellationToken);
+
+		AssertOnlyCommentsAppended();
+		Assert.Contains("The request timed out.", AppendedText());
+		Assert.DoesNotContain("skipped", AppendedText());
+		Assert.True(listener.Disposed);
 	}
 }

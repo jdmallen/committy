@@ -315,4 +315,25 @@ public class InfoReportTests
 		Assert.DoesNotContain("signed in:", report);
 		Assert.DoesNotContain("problem:", report);
 	}
+
+	[Fact]
+	public async Task Info_SkipSet_ShowsItWithItsScope()
+	{
+		_gitConfig[CommittyConfigResolver.SKIP_KEY] =
+			new GitConfigValue("true", "global");
+
+		string report = await Build();
+
+		Assert.Matches(
+			@"skip:\s+on, the hook writes no suggestions \(git config --global\)",
+			report);
+	}
+
+	[Fact]
+	public async Task Info_SkipUnset_HasNoSkipRow()
+	{
+		string report = await Build();
+
+		Assert.DoesNotMatch(@"(?m)^\s*skip:", report);
+	}
 }

@@ -53,6 +53,13 @@ public static class CommittyConfigResolver
 	// git config keys
 	public const string PROVIDER_KEY = "committy.provider";
 	public const string TITLES_ONLY_KEY = "committy.titlesonly";
+
+	/// <summary>
+	/// Skips the hook when truthy. Meant for one commit at a time:
+	/// <c>git -c committy.skip=true commit</c> (or the alias
+	/// <c>committy install-hook --alias</c> sets up) applies only to that run.
+	/// </summary>
+	public const string SKIP_KEY = "committy.skip";
 	public const string AZURE_API_KEY_KEY = "committy.azure.apikey";
 	public const string AZURE_ENDPOINT_KEY = "committy.azure.endpoint";
 	public const string AZURE_DEPLOYMENT_KEY = "committy.azure.deployment";
@@ -334,11 +341,18 @@ public static class CommittyConfigResolver
 		bool titlesOnly = IsTruthy(
 			Setting(null, TITLES_ONLY_KEY, TITLES_ONLY_ENV));
 
+		// Git config only: a skip set by mistake in a shell profile would
+		// silently turn the hook off everywhere.
+		string? skipScope = IsTruthy(FromGit(SKIP_KEY))
+			? gitConfig[SKIP_KEY].Scope ?? string.Empty
+			: null;
+
 		return provider switch
 		{
 			Provider.Anthropic => new CommittyConfig
 			{
 				TitlesOnly = titlesOnly,
+				SkipScope = skipScope,
 				Provider = new AnthropicConfig
 				{
 					ApiKey = Key(
@@ -355,6 +369,7 @@ public static class CommittyConfigResolver
 			Provider.OpenAI => new CommittyConfig
 			{
 				TitlesOnly = titlesOnly,
+				SkipScope = skipScope,
 				Provider = new OpenAIConfig
 				{
 					// Optional: self-hosted runners generally accept anonymous
@@ -405,6 +420,7 @@ public static class CommittyConfigResolver
 			{
 				UnknownProvider = unknownProvider,
 				TitlesOnly = titlesOnly,
+				SkipScope = skipScope,
 				Provider = new AzureConfig
 				{
 					Auth = auth ?? AzureAuth.ApiKey,

@@ -128,6 +128,16 @@ public static class InfoReport
 				config.TitlesOnly ? "yes" : "no",
 				CommittyConfigResolver.TITLES_ONLY_KEY));
 
+		// Only when set: a forgotten persistent skip is the thing to spot.
+		if (config.SkipScope is not null)
+		{
+			rows.Add(
+				Row(
+					"skip",
+					"on, the hook writes no suggestions",
+					CommittyConfigResolver.SKIP_KEY));
+		}
+
 		if (problem is not null)
 		{
 			rows.Add(("problem", problem));

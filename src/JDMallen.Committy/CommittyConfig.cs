@@ -48,8 +48,8 @@ public closed class ProviderConfig
 	public virtual int? MaxTokensOverride => null;
 
 	/// <summary>
-	/// The HTTP timeout. The hosted providers answer in seconds; only the
-	/// self-hosted path sets it.
+	/// The HTTP timeout. Anthropic answers in seconds; Azure and the
+	/// self-hosted path override it.
 	/// </summary>
 
 	// ReSharper disable once AutoPropertyCanBeMadeGetOnly.Global
@@ -156,6 +156,16 @@ public sealed class AzureConfig : ProviderConfig
 	/// reasoning is spent from it.
 	/// </summary>
 	public bool ReasoningModel { get; init; }
+
+	/// <summary>
+	/// HTTP timeout. Higher than the other hosted provider's because an idle
+	/// deployment can hold the first request for minutes before inference.
+	/// </summary>
+	public override int TimeoutSeconds { get; init; } =
+		CommittyConfigResolver.DEFAULT_AZURE_TIMEOUT_SECONDS;
+
+	public override string TimeoutSettingKey =>
+		CommittyConfigResolver.AZURE_TIMEOUT_KEY;
 
 	/// <summary>
 	/// The configured budget; otherwise a higher default for a reasoning
@@ -337,8 +347,8 @@ public sealed class OpenAIConfig : ProviderConfig
 public sealed class CommittyConfig
 {
 	/// <summary>
-	/// The HTTP timeout for the hosted providers, which answer in seconds. Only
-	/// the self-hosted path needs to override it.
+	/// The HTTP timeout for providers that answer in seconds. Azure and the
+	/// self-hosted path override it.
 	/// </summary>
 	public const int DEFAULT_TIMEOUT_SECONDS = 30;
 

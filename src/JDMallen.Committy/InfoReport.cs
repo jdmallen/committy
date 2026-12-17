@@ -117,6 +117,11 @@ public static class InfoReport
 							? Count(maxTokens)
 							: $"built-in ({CommitMessagePrompt.TITLES_MAX_TOKENS} for titles, {CommitMessagePrompt.TITLE_AND_BODY_MAX_TOKENS} for a message, {CommitMessagePrompt.LARGE_TITLE_AND_BODY_MAX_TOKENS} for a large one)",
 						CommittyConfigResolver.AZURE_MAX_TOKENS_KEY));
+				rows.Add(
+					Row(
+						"timeout",
+						$"{azure.TimeoutSeconds}s",
+						CommittyConfigResolver.AZURE_TIMEOUT_KEY));
 				AddAzureAuthRows(azure);
 
 				break;

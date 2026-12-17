@@ -162,6 +162,34 @@ public class CommittyConfigResolverTests
 	}
 
 	[Fact]
+	public async Task AzureTimeout_DefaultsToAzureDefault()
+	{
+		CommittyConfig config = await Resolve();
+
+		Assert.Equal(
+			CommittyConfigResolver.DEFAULT_AZURE_TIMEOUT_SECONDS,
+			config.TimeoutSeconds);
+		Assert.Equal(
+			CommittyConfigResolver.AZURE_TIMEOUT_KEY,
+			config.TimeoutSettingKey);
+	}
+
+	[Theory]
+	[InlineData("240", 240)]
+	[InlineData("0", CommittyConfigResolver.DEFAULT_AZURE_TIMEOUT_SECONDS)]
+	[InlineData("soon", CommittyConfigResolver.DEFAULT_AZURE_TIMEOUT_SECONDS)]
+	public async Task AzureTimeout_ComesFromGitConfig(
+		string value,
+		int expected)
+	{
+		_gitConfig[CommittyConfigResolver.AZURE_TIMEOUT_KEY] = value;
+
+		CommittyConfig config = await Resolve();
+
+		Assert.Equal(expected, config.TimeoutSeconds);
+	}
+
+	[Fact]
 	public async Task Provider_Unknown_IsKeptForValidation()
 	{
 		_gitConfig[CommittyConfigResolver.PROVIDER_KEY] = "antropic";

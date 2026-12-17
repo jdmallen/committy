@@ -79,22 +79,34 @@ public class OpenAIProviderTests
 		120,
 		Wrap(Config(timeoutSeconds: 120)).TimeoutSeconds);
 
-	[Theory]
-	[InlineData(Provider.Azure)]
-	[InlineData(Provider.Anthropic)]
-	public void TimeoutSeconds_HostedProviders_KeepTheShortDefault(
-		Provider provider)
+	[Fact]
+	public void TimeoutSeconds_Anthropic_KeepsTheShortDefault()
 	{
 		var config = new CommittyConfig
 		{
-			Provider = provider == Provider.Azure
-				? new AzureConfig { Deployment = "deployment" }
-				: new AnthropicConfig { Model = "model" },
+			Provider = new AnthropicConfig { Model = "model" },
 		};
 
 		Assert.Equal(
 			CommittyConfig.DEFAULT_TIMEOUT_SECONDS,
 			config.TimeoutSeconds);
+		Assert.Null(config.TimeoutSettingKey);
+	}
+
+	[Fact]
+	public void TimeoutSeconds_Azure_WaitsOutAnIdleDeployment()
+	{
+		var config = new CommittyConfig
+		{
+			Provider = new AzureConfig { Deployment = "deployment" },
+		};
+
+		Assert.Equal(
+			CommittyConfigResolver.DEFAULT_AZURE_TIMEOUT_SECONDS,
+			config.TimeoutSeconds);
+		Assert.Equal(
+			CommittyConfigResolver.AZURE_TIMEOUT_KEY,
+			config.TimeoutSettingKey);
 	}
 
 	[Fact]

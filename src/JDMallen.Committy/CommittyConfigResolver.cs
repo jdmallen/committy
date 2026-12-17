@@ -37,6 +37,14 @@ public static class CommittyConfigResolver
 	public const int DEFAULT_OPEN_AI_TIMEOUT_SECONDS = 300;
 
 	/// <summary>
+	/// An Azure deployment that has sat idle can hold the first request for
+	/// about two minutes before inference starts (gpt-6-luna measured 111 s),
+	/// so Azure waits longer than
+	/// <see cref="CommittyConfig.DEFAULT_TIMEOUT_SECONDS" />.
+	/// </summary>
+	public const int DEFAULT_AZURE_TIMEOUT_SECONDS = 180;
+
+	/// <summary>
 	/// Well above the prompt's own 100/500 budgets: a reasoning model spends most
 	/// of its output on a thinking block that is discarded before parsing, so a
 	/// small budget truncates the thought and leaves no message at all.
@@ -69,6 +77,10 @@ public static class CommittyConfigResolver
 		"committy.azure.reasoningmodel";
 
 	public const string AZURE_MAX_TOKENS_KEY = "committy.azure.maxtokens";
+
+	public const string AZURE_TIMEOUT_KEY =
+		"committy.azure.timeoutseconds";
+
 	public const string AZURE_AUTH_KEY = "committy.azure.auth";
 	public const string AZURE_TENANT_KEY = "committy.azure.tenant";
 	public const string AZURE_SCOPE_KEY = "committy.azure.scope";
@@ -453,6 +465,9 @@ public static class CommittyConfigResolver
 						== "true",
 					MaxTokens = ParseOptionalPositiveInt(
 						GitOnly(AZURE_MAX_TOKENS_KEY)),
+					TimeoutSeconds = ParsePositiveInt(
+						GitOnly(AZURE_TIMEOUT_KEY),
+						DEFAULT_AZURE_TIMEOUT_SECONDS),
 				},
 			};
 		}

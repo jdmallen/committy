@@ -194,6 +194,7 @@ public class InfoReportTests
 			$@"scope:\s+{Regex.Escape(AzureOpenAIScopes.DEFAULT)} \(default\)",
 			report);
 		Assert.Matches(@"az:\s+/usr/bin/az \(PATH\)", report);
+		Assert.Matches(@"timeout:\s+180s \(default\)", report);
 		Assert.Matches(
 			$@"sign in:\s+az login --tenant contoso\.com --scope {Regex.Escape(AzureOpenAIScopes.DEFAULT)}",
 			report);

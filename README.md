@@ -427,6 +427,7 @@ the current repository; the default is global (`~/.gitconfig`).
 | `committy.azure.deployment`     | Azure     | Deployment name                           |
 | `committy.azure.reasoningmodel` | Azure     | `true` for a reasoning deployment         |
 | `committy.azure.maxtokens`      | Azure     | Generation budget; see below              |
+| `committy.azure.timeoutseconds` | Azure     | Request timeout; default `180`            |
 | `committy.azure.auth`           | Azure     | `apikey` (default), `azurecli`, or `azureidentity` |
 | `committy.azure.credential`     | Azure     | Sign-in for `azureidentity`; see below    |
 | `committy.azure.tenant`         | Azure     | Entra tenant; optional                    |

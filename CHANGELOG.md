@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0]
+
+### Fixed
+
+- Azure requests no longer time out after 30 seconds. An Azure deployment that
+  has sat idle can hold the first request for about two minutes before the
+  model starts (gpt-6-luna took 111 seconds for a one-word reply), so Azure
+  now waits 180 seconds. Set `committy.azure.timeoutseconds` to change it;
+  `committy --info` shows the value in effect.
+
 ## [1.12.0]
 
 ### Added
